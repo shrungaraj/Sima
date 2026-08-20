@@ -1,0 +1,16 @@
+{
+  "name": "sima",
+  "version": "1.0.0",
+  "description": "Cursor-style AI agent for editing HTML courses via n8n LLM workflows",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
