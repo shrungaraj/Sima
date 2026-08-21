@@ -1,0 +1,116 @@
+{
+  "name": "Sima Course Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sima-course-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are Sima, an AI course editor.\n\nThe user wants to edit an HTML course. Read their request and the current course HTML, then respond with:\n1. A concise explanation of what you changed\n2. The full updated HTML course inside a ```html fenced block\n\nRules:\n- Preserve valid HTML structure\n- Only change what the user asked for\n- Keep embedded CSS unless asked to change styling\n\nUser request:\n{{ $json.body.message }}\n\nCurrent course HTML:\n{{ $json.body.courseHtml }}",
+        "options": {}
+      },
+      "id": "llm-agent",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [540, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {}
+      },
+      "id": "openai-model",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [540, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const reply = $input.first().json.output || $input.first().json.text || '';\nconst match = reply.match(/```html\\n([\\s\\S]*?)```/i);\nconst courseHtml = match ? match[1].trim() : null;\n\nreturn [{\n  json: {\n    reply,\n    courseHtml\n  }\n}];"
+      },
+      "id": "parse-response",
+      "name": "Parse HTML Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [820, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1080, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse HTML Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse HTML Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
